@@ -1,3 +1,4 @@
+import { sendFormEmail } from "@/lib/formEmail";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -572,6 +573,27 @@ const UploadProperty = () => {
           console.warn("Video metadata could not be saved. It can be re-linked later.");
         });
       }
+
+      // The listing is already saved, so a failed alert must not fail the submission.
+      void sendFormEmail({
+        formType: "property_listing",
+        subject: `New property for review: ${payload.title}`.slice(0, 150),
+        replyTo: payload.ownerEmail || user.email,
+        fields: [
+          { label: "Title", value: payload.title },
+          { label: "Type", value: payload.propertyType },
+          { label: "Location", value: payload.location },
+          { label: "State", value: payload.state },
+          { label: "LGA", value: payload.lga },
+          { label: "Price", value: payload.price },
+          { label: "Size", value: payload.size },
+          { label: "Owner", value: payload.ownerName },
+          { label: "Owner phone", value: payload.ownerPhone },
+          { label: "Owner email", value: payload.ownerEmail },
+          { label: "Description", value: payload.description },
+          { label: "Listing ID", value: insertedProperty?.id },
+        ],
+      }).catch((emailError) => console.error("Listing email was not sent:", emailError));
 
       setIsSubmitted(true);
       toast({

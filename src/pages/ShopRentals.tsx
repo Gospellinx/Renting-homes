@@ -1,3 +1,4 @@
+import { ENQUIRY_EMAIL } from "@/lib/formEmail";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { useState, useEffect } from "react";
 import { addStepCount } from "@/lib/utils";
@@ -208,7 +209,7 @@ const ShopRentals = () => {
   const handleContactAgent = (method: string, property: any) => {
     if (method === 'phone') { window.open(`tel:${property.agentPhone}`, '_self'); }
     else if (method === 'whatsapp') { window.open(`https://wa.me/${property.agentWhatsapp.replace(/\s/g, '')}?text=Hi, I'm interested in ${property.title} listed for ${property.price}`, '_blank'); }
-    else if (method === 'email') { window.open(`mailto:${property.agentEmail}?subject=Inquiry about ${property.title}&body=Hi ${property.agentName}, I'm interested in ${property.title} listed for ${property.price}.`, '_self'); }
+    else if (method === 'email') { window.open(`mailto:${ENQUIRY_EMAIL}?subject=Inquiry about ${property.title}&body=Hi ${property.agentName}, I'm interested in ${property.title} listed for ${property.price}.`, '_self'); }
   };
 
   return (

@@ -1,3 +1,4 @@
+import { ENQUIRY_EMAIL } from "@/lib/formEmail";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { useState } from "react";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -84,10 +85,10 @@ const PropertyTour = () => {
         description: `Starting chat with ${property.agentName}`,
       });
     } else if (method === 'email') {
-      window.open(`mailto:${property.agentEmail}?subject=Inquiry about ${property.title}`, '_self');
+      window.open(`mailto:${ENQUIRY_EMAIL}?subject=Inquiry about ${property.title}`, '_self');
       toast({
         title: "Opening Email",
-        description: `Composing email to ${property.agentName}`,
+        description: `Composing your enquiry`,
       });
     }
   };

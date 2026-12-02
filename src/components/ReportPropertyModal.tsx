@@ -1,3 +1,4 @@
+import { sendFormEmail } from "@/lib/formEmail";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,20 @@ const ReportPropertyModal = ({ open, onOpenChange, propertyId, propertyTitle }: 
       });
 
       if (error) throw error;
+
+      // The report is already saved, so a failed alert must not fail the submission.
+      void sendFormEmail({
+        formType: "property_report",
+        subject: `Property reported: ${propertyTitle}`.slice(0, 150),
+        replyTo: user.email,
+        fields: [
+          { label: "Property", value: propertyTitle },
+          { label: "Property ID", value: propertyId },
+          { label: "Reason", value: reason },
+          { label: "Details", value: description },
+          { label: "Reported by", value: user.email },
+        ],
+      }).catch((emailError) => console.error("Report email was not sent:", emailError));
 
       toast({ title: "Report Submitted", description: "Thank you. The property uploader and our admin team have been notified." });
       onOpenChange(false);

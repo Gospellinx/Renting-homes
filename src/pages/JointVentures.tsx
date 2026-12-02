@@ -1,3 +1,4 @@
+import { MAX_ATTACHMENT_BYTES, sendFormEmail } from "@/lib/formEmail";
 import React, { useState } from 'react';
 import { addStepCount } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, MapPin, Building, Users, Upload, CheckCircle, Eye } from 'lucide-react';
@@ -23,6 +24,8 @@ const JointVentures = () => {
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [viewProperty, setViewProperty] = useState<any>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [isSubmittingApplication, setIsSubmittingApplication] = useState(false);
+  const [cacFileName, setCacFileName] = useState('');
   const [currentSlideIndex, setCurrentSlideIndex] = useState({});
 
   const isGuest = !loading && !user;
@@ -69,15 +72,59 @@ const JointVentures = () => {
     setSelectedProperty(property);
     setShowApplicationForm(true);
     setFormSubmitted(false);
+    setCacFileName('');
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    setFormSubmitted(true);
-    toast({
-      title: "Application Submitted Successfully",
-      description: "Your joint venture application has been received. You will be contacted within 5-7 working days.",
-    });
+    const form = e.currentTarget;
+    const read = (id) => form.elements.namedItem(id)?.value?.trim() ?? '';
+    const cacDocument = form.elements.namedItem('cacDocument')?.files?.[0];
+
+    if (cacDocument && cacDocument.size > MAX_ATTACHMENT_BYTES) {
+      toast({
+        title: "CAC document is too large",
+        description: "Upload a file of 3MB or less.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmittingApplication(true);
+    try {
+      await sendFormEmail({
+        formType: 'jv_application',
+        subject: `JV application: ${read('companyName')}`.slice(0, 150),
+        replyTo: read('email'),
+        attachment: cacDocument,
+        fields: [
+          { label: 'Project', value: selectedProperty?.title },
+          { label: 'Project location', value: selectedProperty?.location },
+          { label: 'Company name', value: read('companyName') },
+          { label: 'Email', value: read('email') },
+          { label: 'Phone', value: read('phone') },
+          { label: 'Portfolio link', value: read('portfolioLink') },
+          { label: 'Office address', value: read('officeAddress') },
+          { label: 'Letter of interest', value: read('letterOfInterest') },
+          { label: 'Reference', value: read('reference') },
+        ],
+      });
+
+      setShowApplicationForm(false);
+      setFormSubmitted(true);
+      toast({
+        title: "Application Submitted Successfully",
+        description: "Your joint venture application has been received. You will be contacted within 5-7 working days.",
+      });
+    } catch (error) {
+      toast({
+        title: "Application not sent",
+        description: error instanceof Error ? error.message : "Try again in a moment.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingApplication(false);
+    }
   };
 
   if (formSubmitted) {
@@ -391,9 +438,16 @@ const JointVentures = () => {
               <Label htmlFor="cacDocument">CAC Document Upload *</Label>
               <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
                 <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                <Input id="cacDocument" type="file" accept=".pdf,.jpg,.jpeg,.png" required className="hidden" />
+                <Input
+                  id="cacDocument"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  required
+                  className="sr-only"
+                  onChange={(e) => setCacFileName(e.target.files?.[0]?.name ?? '')}
+                />
                 <Label htmlFor="cacDocument" className="cursor-pointer text-sm text-muted-foreground">
-                  Click to upload CAC document (PDF, JPG, PNG)
+                  {cacFileName || 'Click to upload CAC document (PDF, JPG, PNG, up to 3MB)'}
                 </Label>
               </div>
             </div>
@@ -402,8 +456,8 @@ const JointVentures = () => {
               <Button type="button" variant="outline" onClick={() => setShowApplicationForm(false)} className="flex-1">
                 Cancel
               </Button>
-              <Button type="submit" variant="hero" className="flex-1">
-                Submit Application
+              <Button type="submit" variant="hero" className="flex-1" disabled={isSubmittingApplication}>
+                {isSubmittingApplication ? 'Sending...' : 'Submit Application'}
               </Button>
             </div>
           </form>

@@ -1,3 +1,4 @@
+import { ENQUIRY_EMAIL } from "@/lib/formEmail";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { useState, useEffect } from "react";
 import { addStepCount } from "@/lib/utils";
@@ -226,8 +227,8 @@ const RentalProperties = () => {
       window.open(`https://wa.me/${property.agentWhatsapp.replace(/\s/g, '')}?text=Hi, I'm interested in ${property.title} listed for ${property.price}`, '_blank');
       toast({ title: "Opening WhatsApp", description: `Starting chat with ${property.agentName}` });
     } else if (method === 'email') {
-      window.open(`mailto:${property.agentEmail}?subject=Inquiry about ${property.title}&body=Hi ${property.agentName}, I'm interested in ${property.title} listed for ${property.price}.`, '_self');
-      toast({ title: "Opening Email", description: `Composing email to ${property.agentName}` });
+      window.open(`mailto:${ENQUIRY_EMAIL}?subject=Inquiry about ${property.title}&body=Hi ${property.agentName}, I'm interested in ${property.title} listed for ${property.price}.`, '_self');
+      toast({ title: "Opening Email", description: `Composing your enquiry` });
     }
   };
 
