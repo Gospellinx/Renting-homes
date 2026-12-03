@@ -4,11 +4,11 @@
  *
  * Environment variables (set in Vercel):
  *   RESEND_API_KEY  required
- *   CONTACT_EMAIL   optional, comma-separated inboxes; defaults to esiethomes@gmail.com and ppet898@gmail.com
+ *   CONTACT_EMAIL   optional, comma-separated inboxes; defaults to esiethomes@gmail.com
  *   EMAIL_FROM      optional, defaults to hello@findaspace.help (must be on a domain verified in Resend)
  */
 
-const DEFAULT_RECIPIENTS = ["esiethomes@gmail.com", "ppet898@gmail.com"];
+const DEFAULT_RECIPIENTS = ["esiethomes@gmail.com"];
 // Where visitors' replies to their auto-reply go.
 const BUSINESS_EMAIL = "esiethomes@gmail.com";
 const recipients = () => {
