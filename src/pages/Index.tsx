@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import HomesLogo from "@/components/HomesLogo";
 import SiteFooter from "@/components/SiteFooter";
+import ContactInquiryDialog from "@/components/ContactInquiryDialog";
 import cardBuy from "@/assets/card-buy.jpg";
 import cardInvest from "@/assets/card-invest.jpg";
 import cardLand from "@/assets/card-land.jpg";
@@ -180,6 +181,8 @@ const Index = () => {
             </p>
           </div>
 
+          <div className="flex items-center gap-2">
+          <ContactInquiryDialog />
           <Button
             asChild
             variant="outline"
@@ -201,6 +204,7 @@ const Index = () => {
               <span>{user ? "Dashboard" : "Sign In"}</span>
             </Link>
           </Button>
+          </div>
         </header>
 
         <main className="px-1 pb-16 pt-8 sm:pb-20">

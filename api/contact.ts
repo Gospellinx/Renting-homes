@@ -16,7 +16,7 @@ const recipients = () => {
   return list.length ? list : DEFAULT_RECIPIENTS;
 };
 const DEFAULT_SENDER = "Find a Space <hello@findaspace.help>";
-const FORM_TYPES = ["jv_application", "property_listing", "property_report", "property_verification"];
+const FORM_TYPES = ["jv_application", "property_listing", "property_report", "property_verification", "general_inquiry"];
 const ATTACHMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
 const MAX_FIELDS = 30;
 const MAX_LABEL_LENGTH = 80;
@@ -172,7 +172,12 @@ export async function POST(request: Request) {
   return respond({ success: true });
 }
 
-type FormType = "jv_application" | "property_listing" | "property_report" | "property_verification";
+type FormType =
+  | "jv_application"
+  | "property_listing"
+  | "property_report"
+  | "property_verification"
+  | "general_inquiry";
 
 // ---------------------------------------------------------------------------
 // Email design. Table layout with inline styles so it renders the same in
@@ -197,6 +202,7 @@ const FORM_LABELS: Record<FormType, string> = {
   property_listing: "Property listing",
   property_report: "Property report",
   property_verification: "Property search application",
+  general_inquiry: "Inquiry",
 };
 
 const formatDate = (date: Date) =>
@@ -347,6 +353,16 @@ const AUTO_REPLIES: Record<FormType, { subject: string; heading: string; intro: 
       "Our team reviews your documents and letter of authority.",
       "If anything is missing or unclear, we'll contact you.",
       "We'll get back to you with the next steps for your search.",
+    ],
+  },
+  general_inquiry: {
+    subject: "We've received your message",
+    heading: "Thanks for getting in touch",
+    intro: "We've received your message and a member of our team will read it shortly.",
+    steps: [
+      "Our team reads your message.",
+      "We reply by email, usually within 1 to 2 working days.",
+      "If a call would help, we'll use the phone number you gave us.",
     ],
   },
   property_report: {

@@ -4,9 +4,16 @@ export const ENQUIRY_EMAIL = "esiethomes@gmail.com";
 export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024;
 
 export interface FormEmail {
-  formType: "jv_application" | "property_listing" | "property_report" | "property_verification";
+  formType:
+    | "jv_application"
+    | "property_listing"
+    | "property_report"
+    | "property_verification"
+    | "general_inquiry";
   subject: string;
   replyTo?: string;
+  /** Hidden anti-spam field: real visitors leave it empty. */
+  website?: string;
   fields: { label: string; value: string | number | null | undefined }[];
   /** Up to two files, at most MAX_ATTACHMENT_BYTES together. */
   attachments?: (File | null | undefined)[];
