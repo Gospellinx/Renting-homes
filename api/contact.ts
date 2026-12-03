@@ -4,12 +4,18 @@
  *
  * Environment variables (set in Vercel):
  *   RESEND_API_KEY  required
- *   CONTACT_EMAIL   optional, defaults to esiethomes@gmail.com
- *   EMAIL_FROM      optional, defaults to Resend's test sender
+ *   CONTACT_EMAIL   optional, comma-separated inboxes; defaults to esiethomes@gmail.com and ppet898@gmail.com
+ *   EMAIL_FROM      optional, defaults to hello@findaspace.help (must be on a domain verified in Resend)
  */
 
-const DEFAULT_RECIPIENT = "esiethomes@gmail.com";
-const DEFAULT_SENDER = "Find a Space <onboarding@resend.dev>";
+const DEFAULT_RECIPIENTS = ["esiethomes@gmail.com", "ppet898@gmail.com"];
+// Where visitors' replies to their auto-reply go.
+const BUSINESS_EMAIL = "esiethomes@gmail.com";
+const recipients = () => {
+  const list = (process.env.CONTACT_EMAIL ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  return list.length ? list : DEFAULT_RECIPIENTS;
+};
+const DEFAULT_SENDER = "Find a Space <hello@findaspace.help>";
 const FORM_TYPES = ["jv_application", "property_listing", "property_report"];
 const ATTACHMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
 const MAX_FIELDS = 30;
@@ -144,7 +150,7 @@ export async function POST(request: Request) {
     },
     body: JSON.stringify({
       from: process.env.EMAIL_FROM || DEFAULT_SENDER,
-      to: [process.env.CONTACT_EMAIL || DEFAULT_RECIPIENT],
+      to: recipients(),
       ...(body.replyTo ? { reply_to: body.replyTo } : {}),
       subject,
       html: buildHtml(subject, fields),
@@ -158,5 +164,64 @@ export async function POST(request: Request) {
     return respond({ error: "The email could not be sent." }, 502);
   }
 
+  if (body.replyTo) {
+    await sendAutoReply(apiKey, body.formType as FormType, body.replyTo as string);
+  }
+
   return respond({ success: true });
 }
+
+type FormType = "jv_application" | "property_listing" | "property_report";
+
+// Fixed wording only: the visitor's own text is never echoed back, so this
+// endpoint can't be used to send arbitrary content to arbitrary addresses.
+const AUTO_REPLIES: Record<FormType, { subject: string; body: string }> = {
+  jv_application: {
+    subject: "We've received your joint venture application",
+    body: "Thank you for your interest in partnering with us. Our team is reviewing your application and will get back to you within 2 to 3 working days.",
+  },
+  property_listing: {
+    subject: "We've received your property listing",
+    body: "Thank you for listing your property with us. Our team will review the details and contact you if we need anything else before it goes live.",
+  },
+  property_report: {
+    subject: "We've received your report",
+    body: "Thank you for letting us know. Our team will look into the listing you reported and take action where needed.",
+  },
+};
+
+/** Sends the submitter a confirmation. Failures are logged, never shown to the visitor. */
+const sendAutoReply = async (apiKey: string, formType: FormType, to: string) => {
+  const { subject, body } = AUTO_REPLIES[formType];
+  const closing = "If you have any questions, simply reply to this email.";
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || DEFAULT_SENDER,
+        to: [to],
+        reply_to: BUSINESS_EMAIL,
+        subject,
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#0c2a1e;">
+          <h2 style="font-size:20px;">${subject}</h2>
+          <p style="font-size:15px;line-height:1.6;">Hello,</p>
+          <p style="font-size:15px;line-height:1.6;">${body}</p>
+          <p style="font-size:15px;line-height:1.6;">${closing}</p>
+          <p style="font-size:15px;line-height:1.6;">Find a Space</p>
+        </div>`,
+        text: `Hello,\n\n${body}\n\n${closing}\n\nFind a Space`,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error("Auto-reply was not sent:", response.status, await response.text());
+    }
+  } catch (error) {
+    console.error("Auto-reply was not sent:", error);
+  }
+};
