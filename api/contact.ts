@@ -16,13 +16,14 @@ const recipients = () => {
   return list.length ? list : DEFAULT_RECIPIENTS;
 };
 const DEFAULT_SENDER = "Find a Space <hello@findaspace.help>";
-const FORM_TYPES = ["jv_application", "property_listing", "property_report"];
+const FORM_TYPES = ["jv_application", "property_listing", "property_report", "property_verification"];
 const ATTACHMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
 const MAX_FIELDS = 30;
 const MAX_LABEL_LENGTH = 80;
 const MAX_VALUE_LENGTH = 5000;
 const MAX_SUBJECT_LENGTH = 150;
-const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024; // keeps the request under Vercel's 4.5MB limit
+const MAX_ATTACHMENTS = 2;
+const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024; // all files together; keeps the request under Vercel's 4.5MB limit
 
 interface ContactField {
   label: string;
@@ -75,21 +76,32 @@ const cleanFields = (fields: unknown): ContactField[] | null => {
 };
 
 const cleanAttachment = (attachment: unknown) => {
-  if (attachment === undefined || attachment === null) return { ok: true as const };
-
-  const { filename, content } = attachment as { filename?: unknown; content?: unknown };
-  if (typeof filename !== "string" || typeof content !== "string") return { ok: false as const };
+  const { filename, content } = (attachment ?? {}) as { filename?: unknown; content?: unknown };
+  if (typeof filename !== "string" || typeof content !== "string") return null;
 
   const safeName = filename.replace(/[^\w.\- ]/g, "_").slice(-120);
   const extension = safeName.split(".").pop()?.toLowerCase() ?? "";
   const validBase64 = content.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(content);
-  const bytes = Math.floor((content.length * 3) / 4);
 
-  if (!ATTACHMENT_EXTENSIONS.includes(extension) || !validBase64 || bytes > MAX_ATTACHMENT_BYTES) {
-    return { ok: false as const };
-  }
+  if (!ATTACHMENT_EXTENSIONS.includes(extension) || !validBase64) return null;
+  return { filename: safeName, content };
+};
 
-  return { ok: true as const, value: { filename: safeName, content } };
+/** Accepts `attachments` (up to MAX_ATTACHMENTS files) or the older single `attachment`. */
+const cleanAttachments = (body: Record<string, unknown>) => {
+  const raw = Array.isArray(body.attachments)
+    ? body.attachments
+    : body.attachment === undefined || body.attachment === null
+      ? []
+      : [body.attachment];
+  if (raw.length > MAX_ATTACHMENTS) return null;
+
+  const cleaned = raw.map(cleanAttachment);
+  if (cleaned.some((file) => file === null)) return null;
+
+  const files = cleaned as { filename: string; content: string }[];
+  const bytes = files.reduce((total, file) => total + Math.floor((file.content.length * 3) / 4), 0);
+  return bytes > MAX_ATTACHMENT_BYTES ? null : files;
 };
 
 const buildHtml = (title: string, fields: ContactField[]) => {
@@ -129,14 +141,14 @@ export async function POST(request: Request) {
 
   const subject = typeof body.subject === "string" ? singleLine(body.subject) : "";
   const fields = cleanFields(body.fields);
-  const attachment = cleanAttachment(body.attachment);
+  const attachments = cleanAttachments(body);
 
   if (
     !FORM_TYPES.includes(body.formType as string) ||
     !subject ||
     subject.length > MAX_SUBJECT_LENGTH ||
     !fields ||
-    !attachment.ok ||
+    !attachments ||
     (body.replyTo !== undefined && !isEmail(body.replyTo))
   ) {
     return respond({ error: "Some details are missing or invalid." }, 400);
@@ -155,7 +167,7 @@ export async function POST(request: Request) {
       subject,
       html: buildHtml(subject, fields),
       text: fields.map(({ label, value }) => `${label}: ${value}`).join("\n"),
-      ...(attachment.value ? { attachments: [attachment.value] } : {}),
+      ...(attachments.length ? { attachments } : {}),
     }),
   });
 
@@ -171,18 +183,22 @@ export async function POST(request: Request) {
   return respond({ success: true });
 }
 
-type FormType = "jv_application" | "property_listing" | "property_report";
+type FormType = "jv_application" | "property_listing" | "property_report" | "property_verification";
 
 // Fixed wording only: the visitor's own text is never echoed back, so this
 // endpoint can't be used to send arbitrary content to arbitrary addresses.
 const AUTO_REPLIES: Record<FormType, { subject: string; body: string }> = {
   jv_application: {
     subject: "We've received your joint venture application",
-    body: "Thank you for your interest in partnering with us. Our team is reviewing your application and will get back to you within 2 to 3 working days.",
+    body: "Thank you for your interest in partnering with us. Our team is reviewing your application and will get back to you within 5 to 7 working days.",
   },
   property_listing: {
     subject: "We've received your property listing",
     body: "Thank you for listing your property with us. Our team will review the details and contact you if we need anything else before it goes live.",
+  },
+  property_verification: {
+    subject: "We've received your property search application",
+    body: "Thank you for applying for a property search. Our team will review your documents and contact you with the next steps.",
   },
   property_report: {
     subject: "We've received your report",

@@ -5,33 +5,84 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Shield, Search, FileCheck, Upload, Mail, AlertCircle, IdCard } from "lucide-react";
+import { Shield, Search, FileCheck, Upload, CheckCircle, IdCard } from "lucide-react";
 import BackButton from "@/components/BackButton";
+import { toast } from "@/hooks/use-toast";
+import { MAX_ATTACHMENT_BYTES, sendFormEmail } from "@/lib/formEmail";
+
+const DOCUMENT_TITLES: Record<string, string> = {
+  coo: "Certificate of Occupancy (C of O)",
+  roo: "Right of Occupancy (R of O)",
+};
+const PROPERTY_TYPES: Record<string, string> = {
+  residential: "Residential",
+  commercial: "Commercial",
+};
+const FILE_TYPES = ".pdf,.jpg,.jpeg,.png";
 
 const VerifyProperty = () => {
-  const [submitted, setSubmitted] = useState(false);
+  const [reference, setReference] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
   const [formData, setFormData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
     documentTitle: "",
     propertyType: "",
     description: "",
-    authorityLetter: null,
-    ninCard: null
   });
+  const [authorityLetter, setAuthorityLetter] = useState<File | null>(null);
+  const [ninCard, setNinCard] = useState<File | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const showError = (title: string, description: string) =>
+    toast({ title, description, variant: "destructive" });
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmitted(true);
-    // Scroll to results section
-    setTimeout(() => {
-      document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
-  };
 
-  const handleSendEmail = () => {
-    // Email sending functionality would be implemented here
-    console.log("Sending email...");
+    if (!formData.documentTitle || !formData.propertyType) {
+      showError("Some details are missing", "Choose the document title and property type.");
+      return;
+    }
+    if (!authorityLetter || !ninCard) {
+      showError("Documents are missing", "Upload the letter of authority and your NIN card.");
+      return;
+    }
+    if (authorityLetter.size + ninCard.size > MAX_ATTACHMENT_BYTES) {
+      showError("Files are too large", "The two files together must be 3MB or less.");
+      return;
+    }
+
+    const newReference = `VER-${Date.now().toString().slice(-8)}`;
+    setIsSending(true);
+    try {
+      await sendFormEmail({
+        formType: "property_verification",
+        subject: `Property search application ${newReference}: ${formData.fullName.trim()}`.slice(0, 150),
+        replyTo: formData.email,
+        attachments: [authorityLetter, ninCard],
+        fields: [
+          { label: "Reference", value: newReference },
+          { label: "Full name", value: formData.fullName },
+          { label: "Email", value: formData.email },
+          { label: "Phone", value: formData.phone },
+          { label: "Title of document", value: DOCUMENT_TITLES[formData.documentTitle] },
+          { label: "Property type", value: PROPERTY_TYPES[formData.propertyType] },
+          { label: "Description", value: formData.description },
+          { label: "Attached", value: `Letter of authority (${authorityLetter.name}), NIN card (${ninCard.name})` },
+        ],
+      });
+
+      setReference(newReference);
+      setTimeout(() => {
+        document.getElementById("results-section")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    } catch (error) {
+      showError("Application not sent", error instanceof Error ? error.message : "Try again in a moment.");
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -103,6 +154,44 @@ const VerifyProperty = () => {
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
+                  <Label htmlFor="full-name">Full Name</Label>
+                  <Input
+                    id="full-name"
+                    required
+                    maxLength={100}
+                    autoComplete="name"
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      required
+                      maxLength={20}
+                      autoComplete="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="document-title">Title of Document</Label>
                   <Select onValueChange={(value) => setFormData({...formData, documentTitle: value})}>
                     <SelectTrigger>
@@ -153,14 +242,18 @@ const VerifyProperty = () => {
                         type="file" 
                         id="authority-letter"
                         className="hidden"
-                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        accept={FILE_TYPES}
+                        onChange={(e) => setAuthorityLetter(e.target.files?.[0] ?? null)}
                       />
                       <Label 
                         htmlFor="authority-letter" 
                         className="cursor-pointer text-primary hover:text-primary/80 text-sm font-medium"
                       >
-                        Choose File
+                        {authorityLetter ? "Change File" : "Choose File"}
                       </Label>
+                      <p className="mt-2 text-xs text-muted-foreground break-all">
+                        {authorityLetter ? authorityLetter.name : "PDF, JPG or PNG"}
+                      </p>
                     </div>
                   </div>
 
@@ -175,20 +268,25 @@ const VerifyProperty = () => {
                         type="file" 
                         id="nin-card"
                         className="hidden"
-                        accept=".jpg,.jpeg,.png,.pdf"
+                        accept={FILE_TYPES}
+                        onChange={(e) => setNinCard(e.target.files?.[0] ?? null)}
                       />
                       <Label 
                         htmlFor="nin-card" 
                         className="cursor-pointer text-primary hover:text-primary/80 text-sm font-medium"
                       >
-                        Choose File
+                        {ninCard ? "Change File" : "Choose File"}
                       </Label>
+                      <p className="mt-2 text-xs text-muted-foreground break-all">
+                        {ninCard ? ninCard.name : "PDF, JPG or PNG"}
+                      </p>
                     </div>
                   </div>
+                  <p className="text-xs text-muted-foreground">Both files together can be up to 3MB.</p>
                 </div>
 
-                <Button type="submit" className="w-full" size="lg">
-                  Submit Application
+                <Button type="submit" className="w-full" size="lg" disabled={isSending}>
+                  {isSending ? "Sending..." : "Submit Application"}
                 </Button>
               </form>
             </CardContent>
@@ -196,48 +294,44 @@ const VerifyProperty = () => {
         </div>
       </section>
 
-      {/* Results Section */}
-      {submitted && (
+      {/* Confirmation Section */}
+      {reference && (
         <section id="results-section" className="py-20 bg-muted/30">
           <div className="container mx-auto px-4 max-w-4xl">
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-center mb-4">
-                  <AlertCircle className="h-16 w-16 text-destructive" />
+                  <CheckCircle className="h-16 w-16 text-[#0f3d2a]" />
                 </div>
-                <CardTitle className="text-2xl text-center">Search Result</CardTitle>
+                <CardTitle className="text-2xl text-center">Application Received</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="bg-muted/50 rounded-lg p-6 text-center space-y-4">
                   <p className="text-lg text-foreground leading-relaxed">
-                    Sorry, we don't have enough information in our database to conclude this search. 
-                    Please visit <strong>AGIS</strong> (Abuja Geographic Information Systems) for a full 
-                    verification process as to the status of the property.
+                    Thank you. Our team will review your documents and contact you with the next steps.
+                    A confirmation has been sent to <strong className="break-all">{formData.email}</strong>.
                   </p>
                   <Separator />
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">Reference Number:</span>
-                        <p className="font-mono">VER-{Date.now().toString().slice(-8)}</p>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Search Date:</span>
-                        <p>{new Date().toLocaleDateString()}</p>
-                      </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Reference Number:</span>
+                      <p className="font-mono">{reference}</p>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Date Submitted:</span>
+                      <p>{new Date().toLocaleDateString()}</p>
                     </div>
                   </div>
                   <Separator />
+                  <p className="text-sm text-muted-foreground">
+                    You can also check a property's status directly with <strong>AGIS</strong> (Abuja Geographic Information Systems).
+                  </p>
                   <p className="text-primary font-semibold text-xl italic">
                     "Make smart and safe deals."
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button onClick={handleSendEmail} className="flex items-center space-x-2">
-                    <Mail className="h-4 w-4" />
-                    <span>Send Result to Email</span>
-                  </Button>
+                <div className="flex justify-center">
                   <Button variant="outline" asChild>
                     <a href="https://agis.fct.gov.ng" target="_blank" rel="noopener noreferrer">
                       Visit AGIS Website
