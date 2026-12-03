@@ -24,7 +24,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local secrets
-.env
+# Local secrets (.env itself is tracked because Vercel builds from it)
 .env.*
 !.env.example
