@@ -1,10 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "node:fs";
 
+// Secrets such as SUPABASE_SERVICE_ROLE_KEY live in .env.local (git-ignored).
 const loadDotenv = () => {
-  if (!existsSync(".env")) return;
+  for (const file of [".env.local", ".env"]) loadEnvFile(file);
+};
 
-  const lines = readFileSync(".env", "utf8").split(/\r?\n/);
+const loadEnvFile = (file) => {
+  if (!existsSync(file)) return;
+
+  const lines = readFileSync(file, "utf8").split(/\r?\n/);
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;

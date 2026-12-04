@@ -146,8 +146,10 @@ const buildAbsoluteUrl = (value?: string) => {
     return null;
   }
 
-  if (/^https?:\/\//i.test(value)) {
-    return value;
+  // Only links to our own site: never an outside address, so the email
+  // cannot be used to send people to a phishing page.
+  if (!value.startsWith("/") || value.startsWith("//")) {
+    return null;
   }
 
   const siteUrl = Deno.env.get("SITE_URL");
@@ -283,21 +285,12 @@ Deno.serve(async (req) => {
     );
   }
 
-  let body: NotificationEmailRequest;
+  let requestBody: Pick<NotificationEmailRequest, "notificationId" | "actionUrl">;
 
   try {
-    body = (await req.json()) as NotificationEmailRequest;
+    requestBody = (await req.json()) as NotificationEmailRequest;
   } catch {
     return json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  if (!body.recipientUserId || !body.title || !body.message) {
-    return json(
-      {
-        error: "recipientUserId, title, and message are required.",
-      },
-      { status: 400 }
-    );
   }
 
   const supabaseAdmin = createClient(supabaseUrl, supabaseSecretKey, {
@@ -306,6 +299,47 @@ Deno.serve(async (req) => {
       persistSession: false,
     },
   });
+
+  // 1. The caller must be a signed-in user (the public anon key alone is not enough).
+  const accessToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: callerData, error: callerError } = accessToken
+    ? await supabaseAdmin.auth.getUser(accessToken)
+    : { data: { user: null }, error: new Error("missing token") };
+
+  if (callerError || !callerData.user) {
+    return json({ error: "You must be signed in." }, { status: 401 });
+  }
+
+  // 2. Only email a notification that really exists, using the text stored in the
+  //    database, never text supplied in the request. It must be fresh, so old
+  //    notifications cannot be re-sent over and over.
+  if (!requestBody.notificationId) {
+    return json({ error: "notificationId is required." }, { status: 400 });
+  }
+
+  const { data: notification, error: notificationError } = await supabaseAdmin
+    .from("notifications")
+    .select("id, user_id, type, title, message, created_at")
+    .eq("id", requestBody.notificationId)
+    .maybeSingle();
+
+  if (notificationError || !notification) {
+    return json({ error: "Notification not found." }, { status: 404 });
+  }
+
+  const ageMs = Date.now() - new Date(notification.created_at).getTime();
+  if (!(ageMs >= 0 && ageMs < 10 * 60 * 1000)) {
+    return json({ error: "Notification is too old to email." }, { status: 409 });
+  }
+
+  const body: NotificationEmailRequest = {
+    notificationId: notification.id,
+    recipientUserId: notification.user_id,
+    type: notification.type,
+    title: notification.title,
+    message: notification.message,
+    actionUrl: requestBody.actionUrl,
+  };
 
   const { data: profile, error: profileError } = await supabaseAdmin
     .from("profiles")
