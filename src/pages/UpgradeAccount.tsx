@@ -40,7 +40,8 @@ const UpgradeAccount = () => {
   const [isUpgrading, setIsUpgrading] = useState(false);
 
   const handleUpgrade = async () => {
-    if (!selectedRole) return;
+    // Only the professional account types offered on this page; never "admin".
+    if (!selectedRole || !upgradeOptions.some((option) => option.value === selectedRole)) return;
     
     if (!user) {
       sessionStorage.setItem("pending_user_role", selectedRole);
@@ -69,7 +70,7 @@ const UpgradeAccount = () => {
       });
       
       // Redirect to the new dashboard
-      navigate(`/dashboard/${selectedRole}`);
+      navigate("/dashboard/manager", { replace: true });
     } catch (error) {
       console.error("Upgrade error:", error);
       toast({

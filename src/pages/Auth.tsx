@@ -11,7 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ArrowLeft, Briefcase, CircleAlert, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import logo from "@/assets/homes-logo.png";
 import { consumePostAuthRedirectPath, getAuthCallbackUrl } from "@/lib/authRedirect";
-import { getDashboardPathForUser } from "@/lib/dashboardPath";
+import { getDashboardPathForUser, normalizeUserType } from "@/lib/dashboardPath";
 import { z } from "zod";
 
 const userTypes = [
@@ -275,7 +275,8 @@ const Auth = () => {
           emailRedirectTo: authCallbackUrl,
           data: {
             full_name: fullName.trim(),
-            user_type: userType,
+            // Only self-service account types; the server rejects anything else.
+            user_type: normalizeUserType(userType),
           },
         },
       });

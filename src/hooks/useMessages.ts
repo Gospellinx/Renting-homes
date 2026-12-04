@@ -65,7 +65,7 @@ export const useMessages = () => {
       // Fetch partner profiles
       const partnerIds = Array.from(conversationMap.keys());
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("public_profiles") // other users: public fields only
         .select("user_id, full_name, avatar_url")
         .in("user_id", partnerIds);
 

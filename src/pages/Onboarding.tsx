@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getDashboardPath, isSelfServiceUserType, normalizeUserType } from "@/lib/dashboardPath";
 import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,13 +35,7 @@ export default function Onboarding() {
     if (!user) return;
 
     if (user.user_metadata?.onboarding_completed) {
-      const type = user.user_metadata?.user_type;
-      let redirectPath = "/";
-      if (type === "admin") redirectPath = "/admin";
-      else if (type === "user") redirectPath = "/dashboard/user";
-      else if (type === "agent" || type === "landlord" || type === "owner") redirectPath = "/dashboard/manager";
-      
-      navigate(redirectPath, { replace: true });
+      navigate(getDashboardPath(user.user_metadata?.user_type), { replace: true });
       return;
     }
 
@@ -48,10 +43,13 @@ export default function Onboarding() {
     const existingRole = user.user_metadata?.user_type;
     const pendingRole = sessionStorage.getItem("pending_user_role");
     
-    if (existingRole) {
+    // Only accept account types users may choose for themselves (never "admin").
+    if (isSelfServiceUserType(existingRole)) {
       setRole(existingRole);
-    } else if (pendingRole) {
+    } else if (isSelfServiceUserType(pendingRole)) {
       setRole(pendingRole);
+    } else if (existingRole) {
+      setRole(normalizeUserType(existingRole));
     }
 
     if (user.user_metadata?.full_name) {
@@ -68,7 +66,7 @@ export default function Onboarding() {
     e.preventDefault();
     setLoading(true);
 
-    if (!role) {
+    if (!role || !isSelfServiceUserType(role)) {
       toast.error("Please select a role.");
       setLoading(false);
       return;
@@ -120,13 +118,7 @@ export default function Onboarding() {
       toast.success("Profile setup complete!");
       sessionStorage.removeItem("pending_user_role");
       
-      let redirectPath = "/";
-      if (role === "admin") redirectPath = "/admin";
-      else if (role === "user") redirectPath = "/dashboard/user";
-      else redirectPath = "/dashboard/manager";
-      
-      // Redirect
-      navigate(redirectPath, { replace: true });
+      navigate(getDashboardPath(role), { replace: true });
     } catch (error: any) {
       console.error("Error updating profile:", error);
       toast.error(error.message || "Failed to update profile. Please try again.");

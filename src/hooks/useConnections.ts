@@ -52,7 +52,7 @@ export const useConnections = () => {
       );
 
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("public_profiles") // other users: public fields only
         .select("user_id, full_name, avatar_url, location")
         .in("user_id", partnerIds);
 

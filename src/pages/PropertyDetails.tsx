@@ -1,4 +1,5 @@
 import { ENQUIRY_EMAIL } from "@/lib/formEmail";
+import { getDashboardPath } from "@/lib/dashboardPath";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { useEffect, useState } from "react";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -324,10 +325,6 @@ const getListingPath = (type?: string) => {
   }
 };
 
-const getDashboardPath = (userType?: string) =>
-  userType === "agent" || userType === "landlord" || userType === "owner"
-    ? "/dashboard/manager"
-    : "/dashboard/user";
 
 const PropertyDetails = () => {
   const { id, type } = useParams<{ id: string; type: string }>();
