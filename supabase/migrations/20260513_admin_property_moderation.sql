@@ -1,3 +1,4 @@
+-- SUPERSEDED by 20261204_security_hardening.sql. Kept for history.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'app_role') THEN
@@ -49,9 +50,8 @@ SET search_path = public
 AS $$
   SELECT
     public.has_role(auth.uid(), 'admin')
-    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'
-    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'user_type', '') = 'admin'
-    OR coalesce(auth.jwt() -> 'user_metadata' ->> 'user_type', '') = 'admin';
+    -- Never user_metadata: users can edit it themselves. See 20261204_security_hardening.sql.
+    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin';
 $$;
 
 DROP POLICY IF EXISTS "Users can view their own roles" ON public.user_roles;

@@ -1,3 +1,4 @@
+-- SUPERSEDED by 20261204_security_hardening.sql. Kept for history.
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE SQL
@@ -7,9 +8,8 @@ SET search_path = public
 AS $$
   SELECT
     public.has_role(auth.uid(), 'admin')
-    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'
-    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'user_type', '') = 'admin'
-    OR coalesce(auth.jwt() -> 'user_metadata' ->> 'user_type', '') = 'admin';
+    -- Never user_metadata: users can edit it themselves. See 20261204_security_hardening.sql.
+    OR coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin';
 $$;
 
 DROP POLICY IF EXISTS "Admins can manage roles" ON public.user_roles;
