@@ -17,10 +17,10 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 const FloatingQuickActions = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
-  const dashboardPath = getDashboardPathForUser(user);
+  const dashboardPath = getDashboardPathForUser(user, isAdmin);
 
   const actions = [
     { icon: LayoutDashboard, label: "Dashboard", href: dashboardPath, color: "bg-ink", requiresAuth: true },

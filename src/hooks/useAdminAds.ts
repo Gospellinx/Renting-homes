@@ -24,23 +24,10 @@ export interface AdminAd {
 }
 
 export const useAdminAds = () => {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
+    const queryClient = useQueryClient();
 
-  // Check if user is admin
-  const { data: isAdmin } = useQuery({
-    queryKey: ['is-admin', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return false;
-      const metadataIsAdmin =
-        user.user_metadata?.user_type === "admin" || user.app_metadata?.role === "admin";
-      const { data, error } = await supabase
-        .rpc('has_role', { _role: 'admin', _user_id: user.id });
-      if (error) return metadataIsAdmin;
-      return data as boolean;
-    },
-    enabled: !!user?.id,
-  });
+  // Server-verified admin status (user_roles / app_metadata), never user_metadata.
+  const { isAdmin } = useAuth();
 
   // Fetch all ads for admin review
   const { data: ads, isLoading } = useQuery({

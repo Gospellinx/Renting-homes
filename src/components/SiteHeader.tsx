@@ -28,8 +28,8 @@ export const Wordmark = ({ light = false }: { light?: boolean }) => (
 );
 
 const SiteHeader = () => {
-  const { user } = useAuth();
-  const dashboardPath = getDashboardPathForUser(user);
+  const { user, isAdmin } = useAuth();
+  const dashboardPath = getDashboardPathForUser(user, isAdmin);
 
   const rememberReturn = (href: string) => {
     if (!user) sessionStorage.setItem("auth_return_url", href);

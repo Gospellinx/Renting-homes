@@ -13,7 +13,7 @@ import { getDashboardPathForUser } from "@/lib/dashboardPath";
 export default function AuthCallback() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, loading } = useAuth();
+  const { user, loading, roleLoading, isAdmin } = useAuth();
 
   useEffect(() => {
     // Check for error from OAuth provider
@@ -27,12 +27,10 @@ export default function AuthCallback() {
     }
 
     // If user is logged in, redirect to home or intended page
-    if (!loading && user) {
-      console.log("OAuth callback successful, redirecting user:", user.email);
-
-      navigate(consumePostAuthRedirectPath(getDashboardPathForUser(user)), { replace: true });
+    if (!loading && user && !roleLoading) {
+      navigate(consumePostAuthRedirectPath(getDashboardPathForUser(user, isAdmin)), { replace: true });
     }
-  }, [user, loading, navigate, searchParams]);
+  }, [user, loading, roleLoading, isAdmin, navigate, searchParams]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">

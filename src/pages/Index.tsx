@@ -94,7 +94,7 @@ const ownerActions = [
 const Index = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Redirect users who haven't completed onboarding
@@ -112,7 +112,7 @@ const Index = () => {
       "there"
     : "Visitor";
 
-  const dashboardPath = getDashboardPathForUser(user);
+  const dashboardPath = getDashboardPathForUser(user, isAdmin);
 
   const handleQuickActionClick = (href: string) => {
     if (!user) {

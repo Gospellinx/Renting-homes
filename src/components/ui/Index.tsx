@@ -18,9 +18,9 @@ import cardLand from "@/assets/card-land.jpg";
 const Index = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { parseSearchQuery, isProcessing } = useAISearch();
-  const dashboardPath = getDashboardPathForUser(user);
+  const dashboardPath = getDashboardPathForUser(user, isAdmin);
 
   const handleProtectedLink = (href: string) => {
     if (!user) {

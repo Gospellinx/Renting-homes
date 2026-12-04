@@ -14,7 +14,7 @@ import { getDashboardPathForUser } from "@/lib/dashboardPath";
 import { LayoutDashboard, User, LogOut, MessageCircle } from "lucide-react";
 
 export const AuthHeader = () => {
-  const { user, loading, signOut } = useAuthContext();
+  const { user, loading, signOut, isAdmin } = useAuthContext();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -52,7 +52,7 @@ export const AuthHeader = () => {
 
   if (user) {
     const userName = user.user_metadata?.full_name;
-    const dashboardPath = getDashboardPathForUser(user);
+    const dashboardPath = getDashboardPathForUser(user, isAdmin);
     
     return (
       <div className="flex items-center space-x-2">

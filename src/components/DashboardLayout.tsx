@@ -22,7 +22,7 @@ interface DashboardLayoutProps {
 }
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
-  const { signOut, user } = useAuth();
+  const { signOut, user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -32,7 +32,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
     navigate("/");
   };
 
-  const dashboardPath = getDashboardPathForUser(user);
+  const dashboardPath = getDashboardPathForUser(user, isAdmin);
 
   const navItems = [
     { label: "Dashboard", path: dashboardPath, icon: LayoutDashboard },
