@@ -807,9 +807,20 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_profiles: {
+        Row: {
+          user_id: string | null
+          full_name: string | null
+          avatar_url: string | null
+          bio: string | null
+          location: string | null
+          user_type: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      is_admin: { Args: never; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

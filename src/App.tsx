@@ -60,10 +60,7 @@ const App = () => (
                 </ProtectedRoute>
               } 
             />
-            <Route 
-              path="/upgrade" 
-              element={<UpgradeAccount />} 
-            />
+            <Route path="/upgrade" element={<UpgradeAccount />} />
             <Route path="/rental-properties" element={<RentalProperties />} />
             <Route path="/buy-property" element={<BuyProperty />} />
             <Route path="/buy-land" element={<BuyLand />} />
@@ -97,7 +94,7 @@ const App = () => (
             <Route 
               path="/admin" 
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requireAdmin>
                   <AdminDashboard />
                 </ProtectedRoute>
               } 
@@ -113,7 +110,7 @@ const App = () => (
             <Route 
               path="/dashboard/manager" 
               element={
-                <ProtectedRoute allowedRoles={['agent', 'landlord', 'owner']}>
+                <ProtectedRoute allowedRoles={['manager']}>
                   <PropertyManagerDashboard />
                 </ProtectedRoute>
               } 
